@@ -1,0 +1,96 @@
+标题：错误写法到标准 TSL 写法对照表
+
+本文件专门帮助模型纠正伪代码。生成 TSL 代码时，遇到左侧错误写法，必须改成右侧标准写法。
+
+1. 错误：Function xxx() 后直接写代码
+标准：
+Function xxx();
+Begin
+    ...
+End;
+
+2. 错误：baseDate := 20231016;
+标准：
+base_date := 20231016t;
+
+3. 错误：stocks := getbkbydate("000016", baseDate);
+标准：
+stock_list := GetBKByDate('SH000016', base_date);
+
+4. 错误：stocks := IndexConstituent("000016.SH");
+标准：
+stock_list := GetBKByDate('SH000016', real_time);
+
+5. 错误：for i := 0 to len(stocks) - 1 do ... endfor;
+标准：
+for i := 0 to length(stock_list) - 1 do
+begin
+    ...
+end;
+
+6. 错误：PN_Date(20231016);
+标准：
+SetSysParam(PN_Date(), 20231016t);
+
+7. 错误：PN_Stock(Stocks);
+标准：
+SetSysParam(PN_Stock(), stock_id);
+
+8. 错误：PN_Cycle(1);
+标准：
+SetSysParam(PN_Cycle(), cy_day());
+
+9. 错误：Open(stock, date, "F")
+标准：
+SetSysParam(PN_Stock(), stock_id);
+SetSysParam(PN_Date(), real_time);
+SetSysParam(PN_Rate(), 1);
+SetSysParam(PN_RateDay(), base_date);
+open();
+
+10. 错误：result := result + [row];
+标准：
+result := result union2 temp;
+
+11. 错误：return table(result);
+标准：
+return result;
+
+12. 错误：finone(stock_id, 'EPS', rdate)
+标准：
+LastQuarterData(rdate, 9900000, 0)
+
+13. 错误：avg(data.`每股收益`)
+标准：
+avg_eps := vselect AvgOf([`每股收益`]) from data end;
+
+14. 错误：sselect(data, `每股收益` >= avg_eps)
+标准：
+select * from data where [`每股收益`] >= avg_eps end;
+
+15. 错误：data.`字段名`
+标准：
+sselect [`字段名`] from data end;
+或在 select 中使用 [`字段名`]。
+
+16. 错误：close(start_date, end_date)
+标准：
+使用 stockzf(start_date, end_date)、stockzf2(N)、nday(N, ...) 或 specall(close(), array(PN_Date(): some_date))。
+
+17. 错误：AddMonth(end_t, -12)
+标准：
+prev_year_t := StockEndTPrevNDay(end_t, 250);
+
+18. 错误：LinReg(y, x)、hcat(x1,x2)、reg.Beta[1]
+标准：
+如果参考资料未提供真实回归函数，不得编造；应输出数据准备部分，并说明回归函数需根据实际 TSL 环境确认。
+
+19. 错误：StockSWIndustryNameLv1(stock, date)
+标准：
+SetSysParam(PN_Date(), date);
+SetSysParam(PN_Stock(), stock_id);
+industry := StockSWIndustryNameLv1();
+
+20. 错误：MarketCode()
+标准：
+直接使用 stock_id 作为股票代码。

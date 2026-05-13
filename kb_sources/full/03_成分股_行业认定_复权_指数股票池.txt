@@ -1,0 +1,107 @@
+标题：指数成分股、行业认定和比例复权代码示例库
+
+示例1：获取指定日期上证50成分股并输出股票代码、名称和行业
+
+```tsl
+Function example_get_sh50_industry_20230731();
+Begin
+    real_time := 20230731t;
+
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Cycle(), cy_day());
+
+    stock_list := GetBKByDate('SH000016', real_time);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), real_time);
+
+        temp := ``array(
+            `股票代码`: stock_id,
+            `股票名称`: StockName(stock_id),
+            `行业认定日期`: real_time,
+            `申万行业`: StockSWIndustryNameLv1()
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+示例2：行业认定基于 2023-07-31，但行情日期为其他日期
+
+```tsl
+Function example_industry_date_fixed_quote_date_changed();
+Begin
+    industry_date := 20230731t;
+    quote_date := 20230720t;
+
+    SetSysParam(PN_Date(), industry_date);
+    stock_list := GetBKByDate('SH000016', industry_date);
+
+    result := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+        SetSysParam(PN_Stock(), stock_id);
+
+        SetSysParam(PN_Date(), industry_date);
+        industry := StockSWIndustryNameLv1();
+
+        SetSysParam(PN_Date(), quote_date);
+        SetSysParam(PN_Cycle(), cy_day());
+
+        temp := nday(1,
+            `股票代码`, stock_id,
+            `股票名称`, StockName(stock_id),
+            `交易日期`, DateToStr(sp_time()),
+            `收盘价`, close(),
+            `行业认定日期`, industry_date,
+            `申万行业`, industry
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+示例3：以指定基日进行比例复权
+
+```tsl
+Function example_rate_base_day();
+Begin
+    base_date := 20230731t;
+    quote_date := 20230720t;
+    stock_id := 'SH600028';
+
+    SetSysParam(PN_Stock(), stock_id);
+    SetSysParam(PN_Date(), quote_date);
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), base_date);
+
+    ans := nday(1,
+        `股票代码`, stock_id,
+        `股票名称`, StockName(stock_id),
+        `交易日期`, DateToStr(sp_time()),
+        `复权基日`, base_date,
+        `开盘价`, open(),
+        `收盘价`, close()
+    );
+
+    return ans;
+End;
+```
+
+常见错误：行业认定不能跟着行情日期乱变；如果题目要求行业认定基于某一日期，应单独设置 PN_Date 后再调用 StockSWIndustryNameLv1()。

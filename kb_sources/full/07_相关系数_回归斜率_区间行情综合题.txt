@@ -1,0 +1,107 @@
+标题：相关系数、回归斜率与区间行情综合题代码示例库
+
+示例1：2023-07-31 上证50成分股，提取 2023-07-01 至 2023-07-31 每日行情，并计算中国石化和中国石油收盘价相关系数和回归斜率
+
+```tsl
+Function example_sh50_july2023_corr_slope();
+Begin
+    base_date := 20230731t;
+    start_date := 20230701t;
+    end_date := 20230731t;
+
+    SetSysParam(PN_Date(), base_date);
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), base_date);
+
+    stock_list := GetBKByDate('SH000016', base_date);
+    days_num := tradedays(start_date, end_date);
+
+    data_table := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), base_date);
+
+        stock_name := StockName(stock_id);
+        industry := StockSWIndustryNameLv1();
+
+        SetSysParam(PN_Date(), end_date);
+        SetSysParam(PN_Cycle(), cy_day());
+
+        temp := nday(days_num,
+            `股票代码`, stock_id,
+            `股票名称`, stock_name,
+            `交易日期`, DateToStr(sp_time()),
+            `开盘价`, open(),
+            `收盘价`, close(),
+            `申万行业`, industry
+        );
+
+        data_table := data_table union2 temp;
+    end;
+
+    sinopec := sselect [`收盘价`] from data_table where [`股票名称`] = '中国石化' end;
+    petro := sselect [`收盘价`] from data_table where [`股票名称`] = '中国石油' end;
+
+    stat := array();
+    stat[0, `相关系数`] := correl(sinopec, petro);
+    stat[0, `回归斜率`] := slope(sinopec, petro);
+
+    return array(
+        `明细数据`: data_table,
+        `统计结果`: stat
+    );
+End;
+```
+
+示例2：手动计算相关系数和回归斜率
+
+适用：如果平台没有 correl 或 slope 函数，可以使用手动公式。
+
+```tsl
+Function example_corr_slope_manual(x_arr, y_arr);
+Begin
+    n := length(x_arr);
+
+    sum_x := 0;
+    sum_y := 0;
+    sum_xy := 0;
+    sum_x2 := 0;
+    sum_y2 := 0;
+
+    for i := 0 to n - 1 do
+    begin
+        x := x_arr[i];
+        y := y_arr[i];
+
+        sum_x := sum_x + x;
+        sum_y := sum_y + y;
+        sum_xy := sum_xy + x * y;
+        sum_x2 := sum_x2 + x * x;
+        sum_y2 := sum_y2 + y * y;
+    end;
+
+    avg_x := sum_x / n;
+    avg_y := sum_y / n;
+
+    cov_xy := sum_xy / n - avg_x * avg_y;
+    var_x := sum_x2 / n - avg_x * avg_x;
+    var_y := sum_y2 / n - avg_y * avg_y;
+
+    corr_xy := cov_xy / Sqrt(var_x * var_y);
+    beta := cov_xy / var_x;
+
+    ans := array();
+    ans[0, `相关系数`] := corr_xy;
+    ans[0, `回归斜率`] := beta;
+
+    return ans;
+End;
+```
+
+注意：回归斜率默认以 x_arr 为自变量，y_arr 为因变量，即 beta = Cov(X,Y)/Var(X)。

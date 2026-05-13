@@ -1,0 +1,186 @@
+标题：TSL 基础语法与数组代码示例库
+
+板块目标：应对数组、二维数组、行列标、reindex、union、union2、eval 等基础代码需求。
+
+示例1：计算平方函数
+
+任务：生成函数 compute_square(x)，返回参数 x 的平方。
+
+标准代码：
+```tsl
+Function compute_square(x);
+Begin
+    return x ^ 2;
+End;
+```
+
+示例2：生成一维数组，包含字符串日期、日期格式和整数格式
+
+任务：返回一个一维数组，内容包括字符串格式 2023-10-01、日期格式与整数格式。
+
+标准代码：
+```tsl
+Function example_date_array_1d();
+Begin
+    arr_str := "2023-10-01";
+    arr_date := StrToDate(arr_str);
+    arr_int := DateToInt(arr_date);
+
+    arr_ans := array(arr_str, arr_date, arr_int);
+
+    return arr_ans;
+End;
+```
+
+示例3：给一维数组增加行标
+
+任务：生成字符串、日期、整数三种日期格式，并将行标改为“字符串、日期、整数”。
+
+标准代码：
+```tsl
+Function example_date_array_1d_reindex();
+Begin
+    arr_str := "2023-10-01";
+    arr_date := StrToDate(arr_str);
+    arr_int := DateToInt(arr_date);
+
+    arr_ans := array(arr_str, arr_date, arr_int);
+    reindex(arr_ans, array("字符串", "日期", "整数"));
+
+    return arr_ans;
+End;
+```
+
+示例4：生成一列三行二维数组，并设置列标
+
+标准代码：
+```tsl
+Function example_date_array_2d_col();
+Begin
+    arr_str := "2023-10-01";
+    arr_date := StrToDate(arr_str);
+    arr_int := DateToInt(arr_date);
+
+    arr_ans := `array(arr_str, arr_date, arr_int);
+    reindex(arr_ans, nil, array("日期的格式"));
+
+    return arr_ans;
+End;
+```
+
+示例5：生成一列三行二维数组，并设置行标和列标
+
+标准代码：
+```tsl
+Function example_date_array_2d_row_col();
+Begin
+    arr_str := "2023-10-01";
+    arr_date := StrToDate(arr_str);
+    arr_int := DateToInt(arr_date);
+
+    arr_ans := `array(arr_str, arr_date, arr_int);
+    reindex(arr_ans, array("字符串", "日期", "整数"), array("日期的格式"));
+
+    return arr_ans;
+End;
+```
+
+示例6：生成一行三列二维数组
+
+标准代码：
+```tsl
+Function example_date_array_one_row();
+Begin
+    arr_str := "2023-10-01";
+    arr_date := StrToDate(arr_str);
+    arr_int := DateToInt(arr_date);
+
+    arr_ans := `array(arr_str, arr_date, arr_int);
+    reindex(arr_ans, array("字符串", "日期", "整数"));
+    arr_ans := `arr_ans;
+
+    return arr_ans;
+End;
+```
+
+示例7：使用字符串和 eval 调用函数
+
+标准代码：
+```tsl
+Function example_eval_compute_square();
+Begin
+    A := "compute_square(9)";
+    Ans := eval(&A);
+
+    return Ans;
+End;
+```
+
+示例8：行合并，保留重复行 union
+
+标准代码：
+```tsl
+Function example_union_keep_duplicate();
+Begin
+    A := array(("1", "2", "3", " "),
+               ("2", "3", " ", "4"));
+    reindex(A, nil, array("col1", "col2", "col3", "col4"));
+
+    B := array("2", "3", "4");
+    reindex(B, array("col1", "col2", "col4"));
+    B := ``B;
+
+    Ans := A union B;
+
+    return Ans;
+End;
+```
+
+示例9：行合并，不保留重复行 union2
+
+标准代码：
+```tsl
+Function example_union2_remove_duplicate();
+Begin
+    A := array(("1", "2", "3", " "),
+               ("2", "3", " ", "4"));
+    reindex(A, nil, array("col1", "col2", "col3", "col4"));
+
+    C := array(("5", "6", "7", " "),
+               ("2", "3", " ", "4"));
+    reindex(C, nil, array("col1", "col2", "col3", "col4"));
+
+    Ans := A union2 C;
+
+    return Ans;
+End;
+```
+
+示例10：列合并
+
+标准代码：
+```tsl
+Function example_column_merge();
+Begin
+    A := array(("1", "2", "3", " "),
+               ("2", "3", " ", "4"));
+    reindex(A, nil, array("col1", "col2", "col3", "col4"));
+
+    C := array(("5", "6", "7", " "),
+               ("2", "3", " ", "4"));
+    reindex(C, nil, array("col1", "col2", "col3", "col4"));
+
+    A := A union2 C;
+
+    D := array(("6", "8"),
+               ("7", "9"),
+               ("8", "10"));
+    reindex(D, nil, array("col4", "col5"));
+
+    Ans := A | D;
+
+    return Ans;
+End;
+```
+
+常见错误：不要使用 Python 风格列表 `[1,2,3]`，不要使用 result + [row]，不要使用 len()。

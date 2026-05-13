@@ -1,0 +1,158 @@
+标题：财务数据、报告发布日、TTM 指标、Beta 代码示例库
+
+示例1：提取 2022 年四个单季度 EPS 和每股营业利润
+
+```tsl
+Function example_sh50_2022_quarter_eps_20230731();
+Begin
+    real_time := 20230731t;
+
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Cycle(), cy_day());
+
+    stock_list := GetBKByDate('SH000016', real_time);
+    rdates := array(20220331t, 20220630t, 20220930t, 20221231t);
+
+    data_table := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), real_time);
+
+        stock_name := StockName(stock_id);
+        industry := StockSWIndustryNameLv1();
+
+        for j := 0 to length(rdates) - 1 do
+        begin
+            rdate := rdates[j];
+
+            temp := nday(1,
+                `股票代码`, stock_id,
+                `股票名称`, stock_name,
+                `报告期`, rdate,
+                `每股收益`, LastQuarterData(rdate, 9900000, 0),
+                `每股营业利润`, LastQuarterData(rdate, 9900013, 0),
+                `申万行业`, industry
+            );
+
+            data_table := data_table union2 temp;
+        end;
+    end;
+
+    return data_table;
+End;
+```
+
+示例2：提取上证50最近一期财报和行情数据
+
+```tsl
+Function example_sh50_latest_report_20201025();
+Begin
+    real_date := 20201025t;
+    industry_date := 20231025t;
+
+    SetSysParam(PN_Date(), real_date);
+    SetSysParam(PN_Cycle(), cy_day());
+
+    stock_list := GetBKByDate('SH000016', real_date);
+    report_date := NewReportDateOfEndT2(real_date);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+
+        release_date_int := ReportOfAll(42001, report_date);
+        release_date := IntToDate(release_date_int);
+
+        SetSysParam(PN_Date(), industry_date);
+        industry := StockSWIndustryNameLv1();
+
+        SetSysParam(PN_Date(), release_date);
+
+        temp := ``array(
+            `股票代码`: stock_id,
+            `股票名称`: StockName(stock_id),
+            `报告期`: report_date,
+            `报告发布日`: release_date_int,
+            `该报告期净资产收益率%`: ReportOfAll(9900100, report_date),
+            `单季度总资产净利率%`: LastQuarterData(report_date, 9900105),
+            `TTM销售毛利率%`: Last12MData(report_date, 9900103),
+            `TTM市盈率%`: StockPE_VI(release_date),
+            `财报发布日前20个交易日涨幅`: specall(stockzf2(20), array(PN_Date(): release_date)),
+            `报告发布日前30个交易日Beta`: StockBeta('SH000016', StockEndTPrevNDay(release_date, 30), release_date),
+            `申万行业`: industry
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+示例3：提取上证50最近四期财报数据
+
+```tsl
+Function example_sh50_recent4_reports_20201025();
+Begin
+    real_date := 20201025t;
+    industry_date := 20231025t;
+
+    SetSysParam(PN_Date(), real_date);
+    stock_list := GetBKByDate('SH000016', real_date);
+
+    latest_report := NewReportDateOfEndT2(real_date);
+    report_list := PreviousReportDateList(latest_report, 4, 0);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(report_list) - 1 do
+    begin
+        report_date := report_list[i];
+
+        for j := 0 to length(stock_list) - 1 do
+        begin
+            stock_id := stock_list[j];
+            SetSysParam(PN_Stock(), stock_id);
+
+            release_date_int := ReportOfAll(42001, report_date);
+            release_date := IntToDate(release_date_int);
+
+            SetSysParam(PN_Date(), industry_date);
+            industry := StockSWIndustryNameLv1();
+
+            SetSysParam(PN_Date(), release_date);
+
+            temp := ``array(
+                `股票代码`: stock_id,
+                `股票名称`: StockName(stock_id),
+                `报告期`: report_date,
+                `报告发布日`: release_date_int,
+                `该报告期净资产收益率%`: ReportOfAll(9900100, report_date),
+                `单季度总资产净利率%`: LastQuarterData(report_date, 9900105),
+                `TTM销售毛利率%`: Last12MData(report_date, 9900103),
+                `TTM市盈率%`: StockPE_VI(release_date),
+                `财报发布日前20个交易日涨幅`: specall(stockzf2(20), array(PN_Date(): release_date)),
+                `报告发布日前30个交易日Beta`: StockBeta('SH000016', StockEndTPrevNDay(release_date, 30), release_date),
+                `申万行业`: industry
+            );
+
+            result := result union2 temp;
+        end;
+    end;
+
+    return result;
+End;
+```
+
+禁止写法：finone、EPS 字符串字段、OPERATEINCOMEPERSHARE、avg(data.`字段名`)、isnull、continue。财务数据应优先使用 ReportOfAll、LastQuarterData、Last12MData、StockPE_VI。

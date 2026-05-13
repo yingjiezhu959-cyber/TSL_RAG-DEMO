@@ -1,0 +1,72 @@
+标题：账目市值比分组、等权收益和市值加权收益代码示例库
+
+任务：基于 2020-10-25，提取上证50成分股的账目市值比，包括股票名称、股票代码、市值、过去20个交易日涨幅。以账目市值比降序分为三组：前30%、中间40%、后30%。计算每组等权平均涨幅和市值权重涨幅。
+
+标准代码示例：
+```tsl
+Function example_bm_group_return_20201025();
+Begin
+    real_time := 20201025t;
+
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), real_time);
+
+    stock_list := GetBKByDate('SH000016', real_time);
+
+    data := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), real_time);
+
+        bm := 1 / StockPNA(real_time);
+        mkt_value := StockTotalValue(real_time);
+        zf20 := stockzf2(20);
+
+        temp := nday(1,
+            `股票代码`, stock_id,
+            `股票名称`, StockName(stock_id),
+            `市值`, mkt_value,
+            `过去20日涨幅`, zf20,
+            `账目市值比`, bm,
+            `加权项`, mkt_value * zf20
+        );
+
+        data := data union2 temp;
+    end;
+
+    data := select * from data order by [`账目市值比`] desc end;
+
+    n := length(data);
+
+    for i := 0 to n - 1 do
+    begin
+        if i < int(n * 0.3) then
+            data[i, `组别`] := '前30%';
+        else if i < int(n * 0.7) then
+            data[i, `组别`] := '中间40%';
+        else
+            data[i, `组别`] := '后30%';
+    end;
+
+    ans := select [`组别`],
+                  AvgOf([`过去20日涨幅`]) as `等权平均涨幅`,
+                  SumOf([`加权项`]) / SumOf([`市值`]) as `市值权重涨幅`
+           from data
+           group by [`组别`]
+           end;
+
+    return array(
+        `明细分组表`: data,
+        `指标统计表`: ans
+    );
+End;
+```
+
+注意：StockTotalValue、StockPNA 的实际函数名和参数形式需要根据 TSL 平台环境确认。

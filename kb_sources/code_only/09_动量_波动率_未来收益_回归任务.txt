@@ -1,0 +1,92 @@
+标题：动量、波动率、未来收益率与回归任务代码示例库
+
+任务：基于 2024 和 2025 年每月最后一个交易日，提取中证1000成分股，计算每只股票过去12个月动量、过去12个月波动率和未来1个月收益率，并分别完成单变量和双变量回归。
+
+重要原则：如果课程资料没有给出明确回归函数，不要编造 LinReg、hcat、reg.Beta 等函数。可以完成数据准备，并标注回归函数需要根据实际 TSL 环境确认。
+
+示例1：生成每月截面回归所需数据
+
+```tsl
+Function example_csi1000_mom_vol_future_data();
+Begin
+    begin_date := 20240101t;
+    end_date := 20251231t;
+
+    month_end_list := MarketTradeDayQk(begin_date, end_date);
+
+    all_data := array();
+    temp := array();
+
+    for i := 0 to length(month_end_list) - 2 do
+    begin
+        end_t := month_end_list[i];
+        next_end_t := month_end_list[i + 1];
+
+        SetSysParam(PN_Date(), end_t);
+        SetSysParam(PN_Cycle(), cy_day());
+
+        stock_list := GetBKByDate('SH000852', end_t);
+
+        for j := 0 to length(stock_list) - 1 do
+        begin
+            stock_id := stock_list[j];
+
+            SetSysParam(PN_Stock(), stock_id);
+            SetSysParam(PN_Date(), end_t);
+            SetSysParam(PN_Cycle(), cy_day());
+            SetSysParam(PN_Rate(), 1);
+            SetSysParam(PN_RateDay(), end_t);
+
+            prev_year_t := StockEndTPrevNDay(end_t, 250);
+
+            momentum := stockzf(prev_year_t, end_t);
+            volatility := StockVolatility(250);
+            future_ret := stockzf(StockEndTAfterNDay(end_t, 1), next_end_t);
+
+            temp := ``array(
+                `股票代码`: stock_id,
+                `股票名称`: StockName(stock_id),
+                `截止日`: end_t,
+                `下月截止日`: next_end_t,
+                `动量`: momentum,
+                `波动率`: volatility,
+                `未来收益率`: future_ret
+            );
+
+            all_data := all_data union2 temp;
+        end;
+    end;
+
+    return all_data;
+End;
+```
+
+示例2：按截止日进行回归统计的模板
+
+```tsl
+Function example_csi1000_mom_vol_regression_template();
+Begin
+    data := example_csi1000_mom_vol_future_data();
+
+    // 以下回归函数名称需要根据课程计量部分或实际 TSL 平台确认。
+    // 不要随意编造 LinReg、hcat、reg.Beta 等写法。
+
+    ans := select [`截止日`],
+                  CountOf() as `样本数`,
+                  RegressionCoef([`未来收益率`], array([`动量`])) as `单变量_动量系数`,
+                  RegressionTValue([`未来收益率`], array([`动量`])) as `单变量_t值`,
+                  RegressionR2([`未来收益率`], array([`动量`])) as `单变量_R2`,
+                  RegressionCoef([`未来收益率`], array([`动量`], [`波动率`])) as `双变量_系数`,
+                  RegressionTValue([`未来收益率`], array([`动量`], [`波动率`])) as `双变量_t值`,
+                  RegressionR2([`未来收益率`], array([`动量`], [`波动率`])) as `双变量_R2`
+           from data
+           group by [`截止日`]
+           end;
+
+    return ans;
+End;
+```
+
+说明：RegressionCoef、RegressionTValue、RegressionR2 是占位式函数名，必须根据实际 TSL 环境或课程代码替换。若参考资料没有给出真实回归函数，智能体应只输出数据准备部分，并提醒“回归函数需要根据实际 TSL 环境确认”。
+
+禁止写法：AddMonth、close(start,end)、[@-1]、[@1:]、Std、hcat、LinReg、reg.Beta、reg.TStat、reg.R2。

@@ -1,0 +1,106 @@
+标题：TSL-SQL 示例库：均值分组、thisgroup、refsOf、DISTINCT、嵌套数组
+
+示例1：根据每股收益均值分成两组并统计
+
+```tsl
+Function example_eps_group_by_average();
+Begin
+    data_table := example_sh50_2022_quarter_eps_20230731();
+
+    avg_eps := vselect AvgOf([`每股收益`]) from data_table end;
+
+    over_avg := select '大于等于均值' as `每股收益组别`,
+                       CountOf([`股票代码`]) as `企业个数`,
+                       AvgOf([`每股收益`]) as `组内平均每股收益`
+                from data_table
+                where [`每股收益`] >= avg_eps
+                end;
+
+    under_avg := select '小于均值' as `每股收益组别`,
+                        CountOf([`股票代码`]) as `企业个数`,
+                        AvgOf([`每股收益`]) as `组内平均每股收益`
+                 from data_table
+                 where [`每股收益`] < avg_eps
+                 end;
+
+    result := over_avg union2 under_avg;
+
+    return array(
+        `明细数据`: data_table,
+        `分组统计`: result
+    );
+End;
+```
+
+示例2：按行业分组，统计平均 EPS、公司数量、组内明细、EPS 最高企业
+
+```tsl
+Function example_industry_group_thisgroup_max_eps();
+Begin
+    data_table := q3();
+
+    ans := select [`行业名称`],
+                  AvgOf([`每股收益`]) as `平均每股收益`,
+                  CountOf() as `股票个数`,
+                  select * from thisgroup end as `股票信息`,
+                  select [`股票名称`], [`报告期`], [`每股收益`]
+                  from thisgroup
+                  where [`每股收益`] = refsOf(MaxOf([`每股收益`]), 1)
+                  end as `每股收益最高企业`
+           from data_table
+           group by [`行业名称`]
+           end;
+
+    return ans;
+End;
+```
+
+示例3：按申万行业统计市盈率 TTM
+
+```tsl
+Function example_industry_pe_ttm_analysis();
+Begin
+    data5 := q5();
+
+    ans := select [`申万行业`],
+                  select * from thisgroup end as `具体申万行业分组信息`,
+                  AvgOf([`TTM市盈率%`]) as `平均市盈率TTM`,
+                  MaxOf([`TTM市盈率%`]) as `组内最高市盈率TTM`,
+                  CountOf(DISTINCT [`股票代码`]) as `组内公司数量`,
+                  select [`股票名称`], [`股票代码`], [`报告期`]
+                  from thisgroup
+                  where [`TTM市盈率%`] = refsOf(MaxOf([`TTM市盈率%`]), 1)
+                  end as `最高市盈率TTM股票`,
+                  select [`股票名称`], [`股票代码`], [`报告期`], [`TTM市盈率%`]
+                  from thisgroup
+                  where [`TTM市盈率%`] > refsOf(AvgOf([`TTM市盈率%`]), 1)
+                  end as `市盈率TTM表现较好企业`
+           from data5
+           group by [`申万行业`]
+           end;
+
+    return ans;
+End;
+```
+
+示例4：使用 select 和 refsOf 合并两组数据
+
+```tsl
+Function example_select_refsof_merge();
+Begin
+    G1 := q4_group1();
+    G2 := q4_group2();
+
+    ans := select *,
+           (select [`报告期当日收盘价`] from G2
+            where [`股票代码`] = refsOf([`股票代码`], 1)
+              and [`报告期`] = refsOf([`报告期`], 1)
+            end)[0, `报告期当日收盘价`] as `报告期当日收盘价`
+           from G1
+           end;
+
+    return ans;
+End;
+```
+
+常见错误：不要写 avg(data.`每股收益`)，不要写 sselect(data, 条件)，不要写 group_high := ... 这类伪代码；必须使用 select/vselect/from/where/end 的 TS-SQL 风格。

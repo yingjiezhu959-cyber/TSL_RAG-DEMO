@@ -1,0 +1,108 @@
+标题：复权增长率、StockZf、StockZf2、specall 代码示例库
+
+示例1：中国石化基于 2023-10-16，计算上一交易日、上周末、上月底、去年底增长率
+
+```tsl
+Function example_sinopec_backward_growth_20231016();
+Begin
+    real_time := 20231016t;
+    stock_id := 'SH600028';
+
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Stock(), stock_id);
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), real_time);
+
+    last_day := StockEndTPrevNDay(real_time, 1);
+
+    last_week_day := specall(StockEndTPrevNDay(real_time, 1), array(PN_Cycle(): cy_week()));
+    week_diff := tradedays(last_week_day, real_time) - 1;
+
+    last_month_day := specall(StockEndTPrevNDay(real_time, 1), array(PN_Cycle(): cy_month()));
+    month_diff := tradedays(last_month_day, real_time) - 1;
+
+    last_year_day := specall(StockEndTPrevNDay(real_time, 1), array(PN_Cycle(): cy_year()));
+    year_diff := tradedays(last_year_day, real_time) - 1;
+
+    ans := `nday(1,
+        `股票名称`, StockName(stock_id),
+        `股票代码`, stock_id,
+        `当下日期`, DateToStr(sp_time()),
+        `当下收盘价`, close(),
+        `上一交易日`, DateToStr(last_day),
+        `上一交易日收盘价`, specall(close(), array(PN_Date(): last_day)),
+        `自上一交易日增长率stockzf2`, stockzf2(1),
+        `自上一交易日增长率stockzf`, stockzf(real_time, real_time),
+        `上周末交易日`, DateToStr(last_week_day),
+        `上周末收盘价`, specall(close(), array(PN_Date(): last_week_day)),
+        `自上周末增长率stockzf2`, stockzf2(week_diff),
+        `自上周末增长率stockzf`, stockzf(StockEndTAfterNDay(last_week_day, 1), real_time),
+        `上月底交易日`, DateToStr(last_month_day),
+        `上月底收盘价`, specall(close(), array(PN_Date(): last_month_day)),
+        `自上月底增长率stockzf2`, stockzf2(month_diff),
+        `自上月底增长率stockzf`, stockzf(StockEndTAfterNDay(last_month_day, 1), real_time),
+        `去年底交易日`, DateToStr(last_year_day),
+        `去年底收盘价`, specall(close(), array(PN_Date(): last_year_day)),
+        `自去年底增长率stockzf2`, stockzf2(year_diff),
+        `自去年底增长率stockzf`, stockzf(StockEndTAfterNDay(last_year_day, 1), real_time)
+    );
+
+    return ans;
+End;
+```
+
+示例2：中国石化基于 2023-10-16，计算下一交易日、周末、月底、年底增长率
+
+```tsl
+Function example_sinopec_forward_growth_20231016();
+Begin
+    real_time := 20231016t;
+    stock_id := 'SH600028';
+
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Stock(), stock_id);
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), real_time);
+
+    next_day := StockEndTAfterNDay(real_time, 1);
+    day_diff := tradedays(real_time, next_day) - 1;
+
+    this_week_day := specall(StockEndTAfterNDay(real_time, 0), array(PN_Cycle(): cy_week()));
+    week_diff := tradedays(real_time, this_week_day) - 1;
+
+    this_month_day := specall(StockEndTAfterNDay(real_time, 0), array(PN_Cycle(): cy_month()));
+    month_diff := tradedays(real_time, this_month_day) - 1;
+
+    this_year_day := specall(StockEndTAfterNDay(real_time, 0), array(PN_Cycle(): cy_year()));
+    year_diff := tradedays(real_time, this_year_day) - 1;
+
+    ans := `nday(1,
+        `股票名称`, StockName(stock_id),
+        `股票代码`, stock_id,
+        `当下日期`, DateToStr(sp_time()),
+        `当下收盘价`, close(),
+        `下一交易日`, DateToStr(next_day),
+        `下一交易日收盘价`, specall(close(), array(PN_Date(): next_day)),
+        `到下一交易日增长率stockzf2`, specall(stockzf2(day_diff), array(PN_Date(): next_day)),
+        `到下一交易日增长率stockzf`, stockzf(StockEndTAfterNDay(real_time, 1), next_day),
+        `周末交易日`, DateToStr(this_week_day),
+        `周末收盘价`, specall(close(), array(PN_Date(): this_week_day)),
+        `到周末增长率stockzf2`, specall(stockzf2(week_diff), array(PN_Date(): this_week_day)),
+        `到周末增长率stockzf`, stockzf(StockEndTAfterNDay(real_time, 1), this_week_day),
+        `月底交易日`, DateToStr(this_month_day),
+        `月底收盘价`, specall(close(), array(PN_Date(): this_month_day)),
+        `到月底增长率stockzf2`, specall(stockzf2(month_diff), array(PN_Date(): this_month_day)),
+        `到月底增长率stockzf`, stockzf(StockEndTAfterNDay(real_time, 1), this_month_day),
+        `年底交易日`, DateToStr(this_year_day),
+        `年底收盘价`, specall(close(), array(PN_Date(): this_year_day)),
+        `到年底增长率stockzf2`, specall(stockzf2(year_diff), array(PN_Date(): this_year_day)),
+        `到年底增长率stockzf`, stockzf(StockEndTAfterNDay(real_time, 1), this_year_day)
+    );
+
+    return ans;
+End;
+```
+
+常见注意事项：StockZf 和 StockZf2 的具体百分化、前后端点定义应以平台文档为准；复权题必须设置 PN_Rate 和 PN_RateDay。

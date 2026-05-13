@@ -1,0 +1,126 @@
+标题：TSL 代码生成最高优先级规范：必须遵守的标准写法与禁止写法
+
+用途：本文件用于约束 TSL 编程助手的代码生成风格。遇到代码题时，必须优先遵守本文件。
+
+一、标准函数结构
+
+Function 函数名();
+Begin
+    // 代码主体
+    return 结果;
+End;
+
+必须有 Function、Begin、End。不要省略 Begin，不要写成 Python 或伪代码。
+
+二、日期写法
+
+推荐使用 TSL 日期格式：
+real_time := 20231016t;
+base_date := 20230731t;
+
+三、系统参数标准写法
+
+SetSysParam(PN_Date(), real_time);
+SetSysParam(PN_Stock(), stock_id);
+SetSysParam(PN_Cycle(), cy_day());
+
+比例复权：
+SetSysParam(PN_Rate(), 1);
+SetSysParam(PN_RateDay(), base_date);
+
+四、指数成分股标准写法
+
+上证50：
+stock_list := GetBKByDate('SH000016', real_time);
+
+沪深300：
+stock_list := GetBKByDate('SH000300', real_time);
+
+中证1000：
+stock_list := GetBKByDate('SH000852', real_time);  // 具体代码需根据平台确认
+
+五、循环标准写法
+
+for i := 0 to length(stock_list) - 1 do
+begin
+    stock_id := stock_list[i];
+end;
+
+六、行情提取标准写法
+
+先设置系统参数：
+SetSysParam(PN_Stock(), stock_id);
+SetSysParam(PN_Date(), real_time);
+SetSysParam(PN_Cycle(), cy_day());
+
+再调用无参行情函数：
+open();
+close();
+high();
+low();
+
+七、表格型结果标准写法
+
+temp := nday(1,
+    `股票名称`, StockName(stock_id),
+    `股票代码`, stock_id,
+    `交易日期`, DateToStr(sp_time()),
+    `开盘价`, open(),
+    `收盘价`, close(),
+    `最高价`, high(),
+    `最低价`, low(),
+    `申万行业`, StockSWIndustryNameLv1()
+);
+
+result := result union2 temp;
+
+八、TS-SQL 标准写法
+
+全局均值：
+avg_eps := vselect AvgOf([`每股收益`]) from data_table end;
+
+分组统计：
+ans := select [`申万行业`],
+              AvgOf([`每股收益`]) as `平均每股收益`,
+              CountOf() as `股票个数`,
+              select * from thisgroup end as `股票信息`
+       from data_table
+       group by [`申万行业`]
+       end;
+
+九、严格禁止的伪代码写法
+
+严禁使用以下写法：
+- table()
+- len()
+- endfor
+- endif
+- continue
+- result + [row]
+- [row]
+- IndexConstituent()
+- MarketCode()
+- PN_Date(20231016)
+- PN_Stock(Stocks)
+- PN_Cycle(1)
+- Open(stock, date)
+- Close(stock, date)
+- High(stock, date)
+- Low(stock, date)
+- Open(stock, date, "F")
+- close(start_date, end_date)
+- AddMonth()
+- hcat()
+- reg.Beta[1]
+- data.`字段名`
+- sselect(data, 条件)
+- finone(stock_id, 'EPS', rdate)
+- avg(array)
+- isnull()
+
+如果模型想使用以上写法，必须改写为本知识库标准写法。
+
+十、回答态度
+
+不要说“TSL不是通用语言”。这里的 TSL 默认指 TinySoft / 天软平台 TSL。
+不要承诺代码一定直接运行。稳妥表达应为：代码结构符合课程作业和知识库示例风格，具体函数参数建议在实际 TSL 环境中验证。

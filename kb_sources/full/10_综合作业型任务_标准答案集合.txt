@@ -1,0 +1,74 @@
+标题：综合作业型任务标准答案集合
+
+示例1：作业3风格主函数，把多题答案统一放入一维数组输出
+
+```tsl
+Function zhuyingjie_hw3_template();
+Begin
+    arr1 := question1();
+    arr2 := question2();
+    arr3 := question3();
+    arr4 := question4();
+    arr5 := question5();
+    arr6 := question6();
+    arr7 := question7();
+
+    Ans_array := array(arr1, arr2, arr3, arr4, arr5, arr6, arr7);
+
+    reindex(Ans_array, array("Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"));
+
+    return Ans_array;
+End;
+```
+
+示例2：作业4风格主函数，包含明细和统计结果
+
+```tsl
+Function zhuyingjie_hw4_template();
+Begin
+    data1 := q1();
+
+    sinopec := sselect [`收盘价`] from data1 where [`股票名称`] = '中国石化' end;
+    petro := sselect [`收盘价`] from data1 where [`股票名称`] = '中国石油' end;
+
+    stat1 := array();
+    stat1[0, `相关系数`] := correl(sinopec, petro);
+    stat1[0, `回归斜率`] := slope(sinopec, petro);
+
+    data2 := q2();
+    avg_eps := vselect AvgOf([`每股收益`]) from data2 end;
+
+    over_avg := select '大于等于均值' as `每股收益组别`,
+                       CountOf([`股票代码`]) as `个数`,
+                       AvgOf([`每股收益`]) as `平均每股收益`
+                from data2
+                where [`每股收益`] >= avg_eps
+                end;
+
+    under_avg := select '小于均值' as `每股收益组别`,
+                        CountOf([`股票代码`]) as `个数`,
+                        AvgOf([`每股收益`]) as `平均每股收益`
+                 from data2
+                 where [`每股收益`] < avg_eps
+                 end;
+
+    stat2 := over_avg union2 under_avg;
+
+    return array(
+        `第一题明细`: data1,
+        `第一题统计`: stat1,
+        `第二题明细`: data2,
+        `第二题统计`: stat2
+    );
+End;
+```
+
+示例3：综合题回答结构模板
+
+当用户给出复杂题目时，推荐回答结构：
+1. 简短说明任务拆解。
+2. 说明使用的关键函数。
+3. 输出完整 TSL Function 代码。
+4. 如果某些函数参数不确定，标注“此处需要根据实际 TSL 环境确认”。
+
+不要长篇解释到淹没代码；代码需求以完整代码为主。

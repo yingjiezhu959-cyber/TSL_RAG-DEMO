@@ -1,0 +1,140 @@
+标题：行情数据提取代码示例库：单日、过去N日、指定区间
+
+板块目标：应对 open、close、high、low、nday、tradedays、复权和成分股行情提取。
+
+示例1：提取 2023-10-16 上证50成分股单日行情
+
+```tsl
+Function example_get_sh50_quote_20231016();
+Begin
+    real_time := 20231016t;
+
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), real_time);
+
+    stock_list := GetBKByDate('SH000016', real_time);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), real_time);
+        SetSysParam(PN_Cycle(), cy_day());
+
+        temp := nday(1,
+            `股票名称`, StockName(stock_id),
+            `股票代码`, stock_id,
+            `交易日期`, DateToStr(sp_time()),
+            `开盘价`, open(),
+            `收盘价`, close(),
+            `最高价`, high(),
+            `最低价`, low(),
+            `申万行业`, StockSWIndustryNameLv1()
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+示例2：提取 2023-10-16 上证50成分股过去 5 个交易日行情
+
+```tsl
+Function example_get_sh50_last5_quote_20231016();
+Begin
+    real_time := 20231016t;
+
+    SetSysParam(PN_Date(), real_time);
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), real_time);
+
+    stock_list := GetBKByDate('SH000016', real_time);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), real_time);
+        SetSysParam(PN_Cycle(), cy_day());
+
+        industry := StockSWIndustryNameLv1();
+
+        temp := nday(5,
+            `股票名称`, StockName(stock_id),
+            `股票代码`, stock_id,
+            `交易日期`, DateToStr(sp_time()),
+            `开盘价`, open(),
+            `收盘价`, close(),
+            `最高价`, high(),
+            `最低价`, low(),
+            `申万行业`, industry
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+示例3：提取 2023-09-01 到 2023-09-30 上证50成分股每日行情
+
+```tsl
+Function example_get_sh50_sep2023_quote();
+Begin
+    base_date := 20231016t;
+    start_date := 20230901t;
+    end_date := 20230930t;
+
+    SetSysParam(PN_Cycle(), cy_day());
+    SetSysParam(PN_Rate(), 1);
+    SetSysParam(PN_RateDay(), base_date);
+
+    stock_list := GetBKByDate('SH000016', base_date);
+    days_num := tradedays(start_date, end_date);
+
+    result := array();
+    temp := array();
+
+    for i := 0 to length(stock_list) - 1 do
+    begin
+        stock_id := stock_list[i];
+
+        SetSysParam(PN_Stock(), stock_id);
+        SetSysParam(PN_Date(), base_date);
+        industry := StockSWIndustryNameLv1();
+
+        SetSysParam(PN_Date(), end_date);
+
+        temp := nday(days_num,
+            `股票名称`, StockName(stock_id),
+            `股票代码`, stock_id,
+            `交易日期`, DateToStr(sp_time()),
+            `开盘价`, open(),
+            `收盘价`, close(),
+            `最高价`, high(),
+            `最低价`, low(),
+            `申万行业`, industry
+        );
+
+        result := result union2 temp;
+    end;
+
+    return result;
+End;
+```
+
+禁止写法：Open(stock,date)、close(start,end)、PN_Stock(Stocks)、MarketCode()、IndexConstituent()。

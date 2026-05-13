@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local IDE files
+.idea/
+.vscode/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Runtime state
+md5.text
+chat_history/
+chroma_db/
+experiment_dbs/
+benchmark_results/
+streamlit_*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
